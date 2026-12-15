@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package avtoservice.lab4;
+
+service OrderIngest {
+  rpc SubmitOrders (stream OrderRow) returns (stream RowAck);
+  rpc GetOrder (GetOrderRequest) returns (OrderRow);
+}
+
+message GetOrderRequest {
+  int32 order_id = 1;
+}
+
+message ServiceItem {
+  int32 service_id = 1;
+  string name = 2;
+  string price = 3;  // Десятичная строка, например "1500.00".
+  int32 quantity = 4;
+}
+
+message OrderRow {
+  int32 order_id = 1;
+  string order_date = 2;  // Формат YYYY-MM-DD.
+  string status = 3;
+  int32 car_id = 4;
+  string make = 5;
+  string model = 6;
+  string plate = 7;
+  int32 client_id = 8;
+  string client_name = 9;
+  string client_phone = 10;
+  int32 mechanic_id = 11;
+  string mechanic_name = 12;
+  string specialization = 13;
+  repeated ServiceItem services = 14;
+
+  // Идентификатор отправки. При повторе используется исходное значение.
+  string send_id = 15;
+  // Первая версия равна 1. Каждая правка увеличивает её на единицу.
+  int32 order_version = 16;
+}
+
+// Подтверждение публикации заказа в RabbitMQ.
+message RowAck {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    ACCEPTED = 1;
+  }
+
+  int32 order_id = 1;
+  string send_id = 2;
+  Status status = 3;
+  string ingest_id = 4;
+}

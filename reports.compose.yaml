@@ -1,0 +1,44 @@
+name: lab4-reports
+
+x-report-runtime: &report-runtime
+  image: lab4-reports:local
+  user: "${LAB4_REPORT_UID:-1000}:${LAB4_REPORT_GID:-1000}"
+  init: true
+  restart: unless-stopped
+  network_mode: host
+  working_dir: /app
+  environment:
+    PYTHONUNBUFFERED: "1"
+    PYTHONDONTWRITEBYTECODE: "1"
+    LAB4_REGISTRY_HOST: 127.0.0.1
+    LAB4_REGISTRY_PORT: "${LAB4_REPORT_REGISTRY_PORT:-9000}"
+  volumes:
+    - ./python:/app/python:ro
+    - ./db:/app/db:ro
+    - ./run_reports_vps.py:/app/run_reports_vps.py:ro
+    - ./.env:/app/.env:ro
+    - ./.env.rabbitmq:/app/.env.rabbitmq:ro
+    - ./run/reports:/app/run/reports
+    - ./output/reports:/app/output/reports
+
+services:
+  registry:
+    <<: *report-runtime
+    build:
+      context: ./python/lab4/reports
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        RUN pip install --no-cache-dir psycopg2-binary openpyxl python-dotenv "pika<2"
+    working_dir: /app/python
+    volumes:
+      - ./python:/app/python:ro
+      - ./run/reports:/app/run/reports
+    command: [python, -m, lab4.registry_client.test_server, --port, "${LAB4_REPORT_REGISTRY_PORT:-9000}", --config, /app/run/reports/registry.json]
+  report-service:
+    <<: *report-runtime
+    depends_on: [registry]
+    command: [python, run_reports_vps.py, service, --loop, --fifo, /app/run/reports/report.fifo]
+  xlsx-writer:
+    <<: *report-runtime
+    depends_on: [registry]
+    command: [python, run_reports_vps.py, writer, --loop, --fifo, /app/run/reports/report.fifo]

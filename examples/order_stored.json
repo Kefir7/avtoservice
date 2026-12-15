@@ -1,0 +1,10 @@
+{
+  "type": "ORDER_STORED",
+  "order_id": 99000001,
+  "send_id": "9b640ca1-3f55-4f9b-9fc3-2bbcfecc539c",
+  "stage": "stored",
+  "status": "ожидание",
+  "mechanic": "Механик Иванов",
+  "node_id": "worker-1",
+  "ts": "2026-12-01T12:00:00Z"
+}

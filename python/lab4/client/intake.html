@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Приёмка автосервиса</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #1d302b;
+      background: #f1f4f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { padding: 20px max(20px, calc((100% - 760px) / 2)); background: #183c31; color: white; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+    header a { color: inherit; }
+    main { width: min(760px, calc(100% - 40px)); margin: 48px auto; }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.25rem); margin: 0 0 22px; }
+    form, .journal { padding: clamp(18px, 5vw, 32px); background: white; border: 1px solid #d6dfd8; border-radius: 16px; }
+    .lookup { margin-bottom: 24px; }
+    .lookup-actions { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+    .lookup-actions label { flex: 1 1 12em; }
+    .details, .service { display: grid; gap: 14px; align-items: end; }
+    .details { grid-template-columns: 1fr 1fr; margin-bottom: 24px; }
+    .wide { grid-column: 1 / -1; }
+    fieldset { margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid #d6dfd8; }
+    legend { font-weight: 700; padding: 0 10px 0 0; }
+    label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
+    input, select, button { font: inherit; color: inherit; border-radius: 8px; min-height: 44px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #a9b9b0; background: #fff; }
+    button { padding: 8px 14px; cursor: pointer; border: 1px solid #a9b9b0; background: #fff; font-weight: 600; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 3px solid #36866d; outline-offset: 2px; }
+    .service { grid-template-columns: minmax(0, 1fr) 8em auto; margin-bottom: 14px; }
+    .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+    .primary { color: white; background: #215947; border-color: #215947; }
+    output { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+    output:not(:empty) { margin-top: 18px; padding: 12px 14px; border-radius: 8px; background: #f1f4f1; }
+    output[data-kind="success"] { background: #e6f4eb; }
+    output[data-kind="error"] { color: #8a2525; background: #fff0ef; }
+    .journal { margin-top: 24px; }
+    .journal h2 { margin: 0 0 14px; font-size: 1.3rem; }
+    .journal p:empty { display: none; }
+    .journal-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; }
+    .journal-table th, .journal-table td { border-bottom: 1px solid #e1e8e3; text-align: left; vertical-align: top; padding: 10px 8px; overflow-wrap: anywhere; }
+    .journal-table th:first-child { width: 26%; }
+    .journal-table th:nth-child(2) { width: 24%; }
+    .journal-table small { display: block; margin-top: 4px; color: #4a6259; }
+    .journal-event[data-kind="ERROR"] strong { color: #8a2525; }
+    .journal-event[data-kind="ACCEPTED"] strong { color: #215947; }
+    .journal-event[data-kind="PENDING"] strong { color: #705713; }
+    .journal-event[data-kind="SWITCH"] strong { color: #265279; }
+    #load-older { margin-top: 14px; }
+    @media (max-width: 540px) {
+      main { margin: 24px auto; }
+      .details { grid-template-columns: 1fr; }
+      .service { grid-template-columns: minmax(0, 1fr) auto; }
+      .service label:first-child { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header><span>Приёмка автосервиса</span><a href="#journal">Журнал отправок</a></header>
+  <main>
+    <form id="open-order" class="lookup">
+      <div class="lookup-actions">
+        <label>Номер заказа
+          <input name="order_id" type="number" min="1" max="2147483647" required>
+        </label>
+        <button id="open-button" type="submit" disabled>Открыть заказ</button>
+        <button id="new-button" type="button" hidden>Новый заказ</button>
+      </div>
+      <output id="lookup-result" role="status" aria-live="polite"></output>
+    </form>
+    <h1 id="order-title">Новый заказ</h1>
+    <form id="order-form">
+      <div class="details">
+        <label class="wide">Автомобиль и клиент
+          <select name="car_id" required></select>
+        </label>
+        <label class="wide">Механик
+          <select name="mechanic_id" required></select>
+        </label>
+        <label>Дата заказа
+          <input name="order_date" type="date" required>
+        </label>
+        <label>Статус ремонта
+          <select name="status" required></select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Услуги</legend>
+        <div id="services"></div>
+        <button id="add-service" type="button" disabled>Добавить услугу</button>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" id="submit-order" type="submit" disabled>Отправить заказ</button>
+      </div>
+      <output id="result" role="status" aria-live="polite">Загрузка справочников…</output>
+    </form>
+    <section id="journal" class="journal" aria-labelledby="journal-title">
+      <h2 id="journal-title">Журнал отправок</h2>
+      <p id="journal-status" role="status">Загрузка журнала…</p>
+      <table class="journal-table" aria-labelledby="journal-title" hidden>
+        <thead><tr><th scope="col">Время</th><th scope="col">Заказ</th><th scope="col">Событие</th></tr></thead>
+        <tbody id="journal-rows"></tbody>
+      </table>
+      <button id="load-older" type="button" hidden>Более ранние записи</button>
+    </section>
+    <template id="service-template">
+      <div class="service">
+        <label>Услуга
+          <select name="service_id" required></select>
+        </label>
+        <label>Количество
+          <input name="quantity" type="number" value="1" min="1" max="2147483647" required>
+        </label>
+        <button type="button" data-remove aria-label="Удалить услугу">Удалить</button>
+      </div>
+    </template>
+  </main>
+  <script>
+    const form = document.querySelector('#order-form');
+    const lookup = document.querySelector('#open-order');
+    const serviceList = document.querySelector('#services');
+    const template = document.querySelector('#service-template');
+    const result = document.querySelector('#result');
+    const lookupResult = document.querySelector('#lookup-result');
+    const addButton = document.querySelector('#add-service');
+    const submitButton = document.querySelector('#submit-order');
+    const openButton = document.querySelector('#open-button');
+    const newButton = document.querySelector('#new-button');
+    const title = document.querySelector('#order-title');
+    const journalRows = document.querySelector('#journal-rows');
+    const journalTable = document.querySelector('.journal-table');
+    const journalStatus = document.querySelector('#journal-status');
+    const olderButton = document.querySelector('#load-older');
+    const journal = new Map();
+    const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'medium' });
+    let journalCursor = null;
+    let catalog;
+    let editing = null;
+    let acceptedEdit = null;
+    let activeSubmission = null;
+
+    function journalRow(event) {
+      const row = document.createElement('tr');
+      row.dataset.eventId = event.event_id;
+      const timestamp = row.insertCell();
+      if (event.occurred_at === null) {
+        timestamp.textContent = '—';
+      } else {
+        const time = document.createElement('time');
+        const date = new Date(event.occurred_at * 1000);
+        time.dateTime = date.toISOString();
+        time.textContent = dateFormat.format(date);
+        timestamp.append(time);
+      }
+
+      const order = row.insertCell();
+      order.textContent = `№${event.order_id}`;
+      if (event.order_version !== null) {
+        const version = document.createElement('small');
+        version.textContent = `Версия ${event.order_version}`;
+        order.append(version);
+      }
+
+      const cell = row.insertCell();
+      cell.className = 'journal-event';
+      cell.dataset.kind = event.kind;
+      const summary = document.createElement('strong');
+      const labels = {PENDING: 'Ожидает RowAck', ACCEPTED: 'RowAck получен', ERROR: 'Ошибка связи', SWITCH: 'Переключение ingest'};
+      summary.textContent = event.detail === 'INVALID_ACK' ? 'Ошибка подтверждения' : labels[event.kind];
+      cell.append(summary);
+      if (event.detail) {
+        const detail = document.createElement('small');
+        const errors = {
+          UNAVAILABLE: 'ingest недоступен',
+          DEADLINE_EXCEEDED: 'Истекло время ожидания RowAck',
+          INVALID_ACK: 'Получен неверный RowAck',
+          NO_INGEST: 'Реестр пока не выдал доступные ingest',
+        };
+        detail.textContent = event.kind === 'ERROR' ? errors[event.detail] ?? event.detail : event.detail;
+        cell.append(detail);
+      }
+      if (event.send_id !== null) {
+        const id = document.createElement('small');
+        id.textContent = `send_id: ${event.send_id}`;
+        cell.append(id);
+      }
+      return row;
+    }
+
+    function addJournalEvents(events) {
+      for (const event of events) {
+        if (!journal.has(event.event_id)) journal.set(event.event_id, journalRow(event));
+      }
+      journalRows.replaceChildren(...[...journal].sort(([a], [b]) => b - a).map(([, row]) => row));
+      journalTable.hidden = journal.size === 0;
+    }
+
+    function connectJournal() {
+      const url = new URL('/ws/submission-events', location.href);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      if (journalCursor !== null) url.searchParams.set('after', journalCursor);
+      const socket = new WebSocket(url);
+      socket.addEventListener('message', message => {
+        const events = JSON.parse(message.data);
+        if (journalCursor === null) olderButton.hidden = events.length < 50;
+        addJournalEvents(events);
+        journalCursor = Math.max(journalCursor ?? 0, ...events.map(event => event.event_id));
+        journalStatus.textContent = journal.size ? '' : 'Отправок пока нет.';
+      });
+      socket.addEventListener('close', () => {
+        journalStatus.textContent = 'Связь с журналом потеряна. Переподключаемся…';
+        setTimeout(connectJournal, 1500);
+      });
+    }
+
+    olderButton.addEventListener('click', async () => {
+      olderButton.disabled = true;
+      try {
+        const before = journalRows.lastElementChild.dataset.eventId;
+        const response = await fetch(`/api/submission-events?before=${before}`);
+        if (!response.ok) throw new Error();
+        const events = await response.json();
+        addJournalEvents(events);
+        olderButton.hidden = events.length < 50;
+      } catch {
+        journalStatus.textContent = 'Не удалось загрузить более ранние записи.';
+      } finally {
+        olderButton.disabled = false;
+      }
+    });
+
+    function fillSelect(select, options, placeholder) {
+      select.replaceChildren(new Option(placeholder, ''), ...options.map(({id, label}) => new Option(label, id)));
+    }
+
+    function showResult(message, kind = '', target = result) {
+      target.textContent = message;
+      target.dataset.kind = kind;
+    }
+
+    function updateRemoveButtons() {
+      for (const button of serviceList.querySelectorAll('[data-remove]')) {
+        button.disabled = !editing && serviceList.children.length === 1;
+      }
+    }
+
+    function serviceOptions() {
+      const options = new Map(catalog.services.map(item => [item.id, item]));
+      for (const item of editing?.services ?? []) {
+        options.set(item.service_id, {id: item.service_id, label: item.label});
+      }
+      return [...options.values()];
+    }
+
+    function addService(item) {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const select = row.querySelector('select');
+      fillSelect(select, serviceOptions(), 'Выбери услугу');
+      if (item) {
+        select.value = item.service_id;
+        row.querySelector('input').value = item.quantity;
+      }
+      row.querySelector('[data-remove]').addEventListener('click', () => {
+        row.remove();
+        updateRemoveButtons();
+        addButton.focus();
+      });
+      serviceList.append(row);
+      updateRemoveButtons();
+      return select;
+    }
+
+    function showForm(order = null) {
+      editing = order;
+      activeSubmission = null;
+      title.textContent = order ? `Заказ №${order.order_id} · версия ${order.order_version}` : 'Новый заказ';
+      newButton.hidden = !order;
+      submitButton.textContent = order ? 'Отправить правку' : 'Отправить заказ';
+      fillSelect(form.elements.car_id, catalog.cars, 'Выбери автомобиль');
+      fillSelect(form.elements.mechanic_id, catalog.mechanics, 'Выбери механика');
+      form.elements.status.replaceChildren(...catalog.statuses.map(value => new Option(value, value)));
+      form.elements.car_id.disabled = Boolean(order);
+      form.elements.order_date.readOnly = Boolean(order);
+      serviceList.replaceChildren();
+
+      if (order) {
+        form.elements.car_id.replaceChildren(new Option(order.car_label, order.car_id));
+        const mechanic = form.elements.mechanic_id;
+        const current = [...mechanic.options].find(option => Number(option.value) === order.mechanic_id);
+        if (current) current.text = order.mechanic_label;
+        else mechanic.add(new Option(order.mechanic_label, order.mechanic_id));
+        mechanic.value = order.mechanic_id;
+        form.elements.order_date.value = order.order_date;
+        const allowed = catalog.statuses.slice(catalog.statuses.indexOf(order.status));
+        form.elements.status.replaceChildren(...allowed.map(value => new Option(value, value)));
+        for (const item of order.services) addService(item);
+      } else {
+        const now = new Date();
+        const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+        form.elements.order_date.value = localDate.toISOString().slice(0, 10);
+        addService();
+      }
+
+      submitButton.disabled = false;
+      showResult('');
+    }
+
+    function showSubmission(data) {
+      activeSubmission = data;
+      const message = editing ? `Правка заказа №${data.order_id}` : `Заказ №${data.order_id}`;
+      const version = `${message} · версия ${data.order_version}`;
+      if (data.status === 'PENDING') {
+        newButton.hidden = false;
+        showResult(`${version}. Ожидает RowAck. Приёмка повторит отправку автоматически.\nsend_id: ${data.send_id}`);
+        return;
+      }
+      showResult(`${version}. RowAck: ${data.status} (${data.ingest_id}).\nsend_id: ${data.send_id}`, 'success');
+    }
+
+    function watchSubmission(sendId) {
+      setTimeout(async () => {
+        if (activeSubmission?.send_id !== sendId) return;
+        try {
+          const response = await fetch(`/api/submissions/${sendId}`);
+          if (response.ok) {
+            const data = await response.json();
+            if (activeSubmission?.send_id !== sendId) return;
+            if (data.status === 'ACCEPTED') {
+              showSubmission(data);
+              if (!editing && !openButton.disabled) submitButton.disabled = false;
+              return;
+            }
+          }
+        } catch {
+          // Приёмка продолжает повторять отправку независимо от браузера.
+        }
+        watchSubmission(sendId);
+      }, 1500);
+    }
+
+    async function loadCatalog() {
+      try {
+        const response = await fetch('/api/catalog');
+        if (!response.ok) throw new Error();
+        catalog = await response.json();
+        if (!catalog.cars.length || !catalog.mechanics.length || !catalog.services.length) throw new Error();
+        showForm();
+        addButton.disabled = false;
+        openButton.disabled = false;
+      } catch {
+        showResult('Не удалось загрузить справочники. Обнови страницу и попробуй ещё раз.', 'error');
+      }
+    }
+
+    addButton.addEventListener('click', () => addService().focus());
+    newButton.addEventListener('click', () => {
+      showResult('', '', lookupResult);
+      showForm();
+      form.elements.car_id.focus();
+    });
+
+    lookup.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (openButton.disabled) return;
+      const previousButtonState = submitButton.disabled;
+      submitButton.disabled = true;
+      openButton.disabled = true;
+      newButton.disabled = true;
+      showResult('Загрузка заказа…', '', lookupResult);
+      let loaded = false;
+      try {
+        const response = await fetch(`/api/orders/${Number(lookup.elements.order_id.value)}`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Не удалось открыть заказ.');
+        }
+        if (acceptedEdit?.order_id === data.order_id && data.order_version < acceptedEdit.order_version) {
+          throw new Error('Правка ещё ждёт сохранения. Открой заказ чуть позже.');
+        }
+        showForm(data);
+        form.elements.mechanic_id.focus();
+        showResult('', '', lookupResult);
+        loaded = true;
+      } catch (error) {
+        showResult(error.message, 'error', lookupResult);
+      } finally {
+        submitButton.disabled = loaded ? false : previousButtonState;
+        openButton.disabled = false;
+        newButton.disabled = false;
+      }
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submitButton.disabled) return;
+      const fields = new FormData(form);
+      const services = Array.from(serviceList.children, row => ({
+        service_id: Number(row.querySelector('select').value),
+        quantity: Number(row.querySelector('input').value),
+      }));
+      const changes = {
+        mechanic_id: Number(fields.get('mechanic_id')),
+        status: fields.get('status'),
+        services,
+      };
+      const url = editing ? `/api/orders/${editing.order_id}` : '/api/orders';
+      const order = editing ? {...changes, order_version: editing.order_version} : {
+        ...changes,
+        car_id: Number(fields.get('car_id')),
+        order_date: fields.get('order_date'),
+      };
+      submitButton.disabled = true;
+      openButton.disabled = true;
+      newButton.disabled = true;
+      showResult(editing ? 'Отправка правки…' : 'Отправка заказа…');
+      activeSubmission = null;
+      try {
+        const response = await fetch(url, {
+          method: editing ? 'PUT' : 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(order),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Проверь поля заказа и повтори отправку.');
+        }
+        lookup.elements.order_id.value = data.order_id;
+        if (editing) acceptedEdit = data;
+        showSubmission(data);
+        if (data.status === 'PENDING') watchSubmission(data.send_id);
+      } catch (error) {
+        showResult(error.message, 'error');
+      } finally {
+        submitButton.disabled = Boolean(activeSubmission && (editing || activeSubmission.status === 'PENDING'));
+        openButton.disabled = false;
+        newButton.disabled = false;
+      }
+    });
+
+    loadCatalog();
+    connectJournal();
+  </script>
+</body>
+</html>

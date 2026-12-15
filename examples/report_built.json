@@ -1,0 +1,11 @@
+{
+  "type": "REPORT_BUILT",
+  "report_id": "04f31368-71eb-4096-adb0-1372ea0627bd",
+  "order_ids": [99000003],
+  "orders": [{"order_id": 99000003, "order_version": 1}],
+  "orders_count": 1,
+  "marked_order_ids": [99000003],
+  "revenue": 1100.00,
+  "node_id": "xlsx-writer-1",
+  "ts": "2026-12-02T12:00:00Z"
+}
