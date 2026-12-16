@@ -44,7 +44,25 @@ func (r *Registry) Reply(q Request) Response {
 	defer r.mu.Unlock()
 	now := r.now()
 	cfg := r.config
+	ttl := time.Duration(cfg.Heartbeat * 3 * float64(time.Second))
+	for id, e := range r.nodes {
+		if now.Sub(e.seen) > ttl {
+			delete(r.nodes, id)
+		}
+	}
 	switch q.Type {
+	case "HEARTBEAT":
+		e, ok := r.nodes[q.ID]
+		if !ok {
+			return failure("Требуется регистрация")
+		}
+		e.seen = now
+		r.nodes[q.ID] = e
+		result := Response{"type": "HEARTBEAT_ACK", "config_version": cfg.Version}
+		if q.Version != cfg.Version {
+			result["config"] = cfg
+		}
+		return result
 	case "REGISTER":
 		if strings.TrimSpace(q.ID) == "" || !validRole(q.Role) {
 			return failure("Некорректная регистрация")
