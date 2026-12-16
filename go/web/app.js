@@ -46,10 +46,20 @@ for (const button of filters) button.onclick = () => {
   render();
 };
 
-async function load() {
-  const response = await fetch('/api/orders');
-  if (!response.ok) throw Error();
-  apply(await response.json(), true);
-  connection.textContent = 'Заказы загружены';
+function connect() {
+  const url = new URL('/ws', location.href);
+  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(url);
+  socket.onmessage = event => {
+    const msg = JSON.parse(event.data);
+    if (msg.type !== 'status') apply(msg.rows, msg.type === 'snapshot');
+    connection.textContent = msg.online ? '● В реальном времени' : 'Нет связи с брокером';
+    connection.classList.toggle('live', msg.online);
+  };
+  socket.onclose = () => {
+    connection.classList.remove('live');
+    connection.textContent = 'Переподключение…';
+    setTimeout(connect, 2000);
+  };
 }
-load().catch(() => { connection.textContent = 'Ошибка загрузки'; });
+connect();

@@ -6,6 +6,7 @@ import (
 	"lab4.local/autoservice/internal/config"
 	"lab4.local/autoservice/internal/dashboard"
 	"lab4.local/autoservice/internal/database"
+	"lab4.local/autoservice/internal/rabbitmq"
 	"lab4.local/autoservice/web"
 	"log"
 	"net/http"
@@ -27,6 +28,14 @@ func main() {
 	}
 	defer db.Close()
 	mux := dashboard.Routes(db)
+	live := &dashboard.Live{DB: db}
+	mux.Handle("GET /ws", live)
+	go func() {
+		if err := rabbitmq.Consume(ctx, c, live.Refresh); err != nil {
+			live.Offline()
+			log.Print(err)
+		}
+	}()
 	mux.Handle("GET /", http.FileServer(http.FS(web.Assets)))
 	server := http.Server{Addr: c.HTTP, Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: time.Minute}
 	log.Printf("Панель http://%s", c.HTTP)
