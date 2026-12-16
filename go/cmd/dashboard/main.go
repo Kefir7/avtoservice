@@ -31,9 +31,11 @@ func main() {
 	live := &dashboard.Live{DB: db}
 	mux.Handle("GET /ws", live)
 	go func() {
-		if err := rabbitmq.Consume(ctx, c, live.Refresh); err != nil {
+		for {
+			err := rabbitmq.Consume(ctx, c, live.Refresh)
 			live.Offline()
-			log.Print(err)
+			log.Printf("Обновления недоступны (%v), повтор через 3 с", err)
+			time.Sleep(3 * time.Second)
 		}
 	}()
 	mux.Handle("GET /", http.FileServer(http.FS(web.Assets)))

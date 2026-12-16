@@ -52,6 +52,7 @@ function connect() {
   const socket = new WebSocket(url);
   socket.onmessage = event => {
     const msg = JSON.parse(event.data);
+    generation++;
     if (msg.type !== 'status') apply(msg.rows, msg.type === 'snapshot');
     connection.textContent = msg.online ? '● В реальном времени' : 'Нет связи с брокером';
     connection.classList.toggle('live', msg.online);
@@ -63,3 +64,21 @@ function connect() {
   };
 }
 connect();
+
+// Keep the last good view while the broker or the WebSocket is unavailable.
+let generation = 0;
+setInterval(async () => {
+  if (connection.classList.contains('live')) return;
+  const before = generation;
+  try {
+    const response = await fetch('/api/orders', {signal: AbortSignal.timeout(5000)});
+    if (!response.ok) throw Error();
+    const rows = await response.json();
+    if (before === generation) {
+      apply(rows, true);
+      connection.textContent = 'Обновление каждые 10 с';
+    }
+  } catch {
+    if (before === generation) connection.textContent = 'Нет связи · данные могут устареть';
+  }
+}, 10000);
