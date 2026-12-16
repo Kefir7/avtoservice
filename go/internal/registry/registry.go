@@ -22,6 +22,7 @@ type entry struct {
 	seen time.Time
 }
 type Registry struct {
+	path   string
 	mu     sync.Mutex
 	nodes  map[string]entry
 	config Config
@@ -43,6 +44,11 @@ func (r *Registry) Reply(q Request) Response {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := r.now()
+	if r.path != "" {
+		if next, err := readConfig(r.path); err == nil && next.Version > r.config.Version {
+			r.config = next
+		}
+	}
 	cfg := r.config
 	ttl := time.Duration(cfg.Heartbeat * 3 * float64(time.Second))
 	for id, e := range r.nodes {
@@ -78,7 +84,7 @@ func (r *Registry) Reply(q Request) Response {
 		}
 		nodes := []Node{}
 		for _, e := range r.nodes {
-			if e.Role == q.Role {
+			if e.Role == q.Role && cfg.enabled(e.Node) {
 				nodes = append(nodes, e.Node)
 			}
 		}
