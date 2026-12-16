@@ -1,0 +1,32 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"lab4.local/autoservice/internal/config"
+	"lab4.local/autoservice/internal/dashboard"
+	"lab4.local/autoservice/internal/database"
+	"log"
+	"net/http"
+	"time"
+)
+
+func main() {
+	env := flag.String("env", "../.env", "файл настроек")
+	sql := flag.String("sql", "../db/dashboard_orders.sql", "SQL для панели")
+	flag.Parse()
+	c, err := config.Load(*env)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ctx := context.Background()
+	db, err := database.Open(ctx, c, *sql)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	mux := dashboard.Routes(db)
+	server := http.Server{Addr: c.HTTP, Handler: mux, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: time.Minute}
+	log.Printf("Панель http://%s", c.HTTP)
+	log.Fatal(server.ListenAndServe())
+}
