@@ -4,7 +4,7 @@ SELECT o.order_id,
        COALESCE(s.items, '[]'::jsonb) AS services,
        me.name AS mechanic,
        o.status,
-       o.reported_at
+       o.reported_at, o.order_version, o.last_send_id::text
 FROM orders AS o
 JOIN cars AS c USING (car_id)
 JOIN models AS m USING (model_id)

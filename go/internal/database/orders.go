@@ -15,6 +15,8 @@ type Service struct {
 	Quantity int    `json:"quantity"`
 }
 type Order struct {
+	Version  int        `json:"order_version"`
+	SendID   *string    `json:"send_id"`
 	ID       int        `json:"order_id"`
 	Date     string     `json:"order_date"`
 	Car      string     `json:"car"`
@@ -58,7 +60,7 @@ func (s *Store) Orders(ctx context.Context, ids []int) ([]Order, error) {
 	for rows.Next() {
 		var o Order
 		var day time.Time
-		if err := rows.Scan(&o.ID, &day, &o.Car, &o.Services, &o.Mechanic, &o.Status, &o.Reported); err != nil {
+		if err := rows.Scan(&o.ID, &day, &o.Car, &o.Services, &o.Mechanic, &o.Status, &o.Reported, &o.Version, &o.SendID); err != nil {
 			return nil, err
 		}
 		o.Date = day.Format(time.DateOnly)

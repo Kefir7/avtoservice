@@ -33,7 +33,7 @@ func main() {
 	mux.Handle("GET /ws", live)
 	go func() {
 		for {
-			err := rabbitmq.Consume(ctx, c, live.Refresh)
+			err := rabbitmq.Consume(ctx, c, live.Handle)
 			live.Offline()
 			log.Printf("Обновления недоступны (%v), повтор через 3 с", err)
 			time.Sleep(3 * time.Second)

@@ -30,10 +30,10 @@ func TestBroadcast(t *testing.T) {
 		clients[i] = ws
 		check(ws, "snapshot", false)
 	}
-	if err := live.Refresh(nil); err != nil {
+	if err := live.refresh(nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := live.Refresh([]int{1}); err != nil {
+	if err := live.refresh([]int{1}, nil); err != nil {
 		t.Fatal(err)
 	}
 	live.Offline()

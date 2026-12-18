@@ -53,7 +53,7 @@ function connect() {
   socket.onmessage = event => {
     const msg = JSON.parse(event.data);
     generation++;
-    if (msg.type !== 'status') apply(msg.rows, msg.type === 'snapshot');
+    if (msg.rows) apply(msg.rows, msg.type === 'snapshot');
     connection.textContent = msg.online ? '● В реальном времени' : 'Нет связи с брокером';
     connection.classList.toggle('live', msg.online);
   };

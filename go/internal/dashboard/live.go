@@ -4,18 +4,23 @@ import (
 	"context"
 	"github.com/gorilla/websocket"
 	"lab4.local/autoservice/internal/database"
+	"lab4.local/autoservice/internal/rabbitmq"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 )
 
 type Live struct {
 	DB      Source
+	history []rabbitmq.Event
+	reports []rabbitmq.Event
 	mu      sync.Mutex
 	clients map[chan update]bool
 	online  bool
 }
 type update struct {
+	Events []rabbitmq.Event `json:"events,omitempty"`
 	Type   string           `json:"type"`
 	Rows   []database.Order `json:"rows"`
 	Online bool             `json:"online"`
@@ -25,6 +30,20 @@ func (l *Live) broadcast(u update) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.online = u.Online
+	for _, event := range u.Events {
+		if event.Type == "REPORT_BUILT" {
+			l.reports = slices.DeleteFunc(l.reports, func(old rabbitmq.Event) bool { return old.ReportID == event.ReportID })
+			l.reports = append(l.reports, event)
+			if len(l.reports) > 100 {
+				l.reports = l.reports[1:]
+			}
+		} else {
+			l.history = append(l.history, event)
+			if len(l.history) > 1000 {
+				l.history = l.history[1:]
+			}
+		}
+	}
 	for c := range l.clients {
 		select {
 		case c <- u:
@@ -36,7 +55,18 @@ func (l *Live) broadcast(u update) {
 	}
 }
 func (l *Live) Offline() { l.broadcast(update{Type: "status"}) }
-func (l *Live) Refresh(ids []int) error {
+func (l *Live) Handle(event rabbitmq.Event) error {
+	if event.Type == "" {
+		return l.refresh(nil, nil)
+	}
+	events := []rabbitmq.Event{event}
+	if ids := event.Changed(); len(ids) > 0 {
+		return l.refresh(ids, events)
+	}
+	l.broadcast(update{Type: "event", Online: true, Events: events})
+	return nil
+}
+func (l *Live) refresh(ids []int, events []rabbitmq.Event) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	rows, err := l.DB.Orders(ctx, ids)
@@ -47,7 +77,7 @@ func (l *Live) Refresh(ids []int) error {
 	if len(ids) == 0 {
 		kind = "snapshot"
 	}
-	l.broadcast(update{kind, rows, true})
+	l.broadcast(update{Type: kind, Rows: rows, Online: true, Events: events})
 	return nil
 }
 func (l *Live) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -64,6 +94,7 @@ func (l *Live) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	l.clients[queue] = true
 	online := l.online
+	events := slices.Concat(l.history, l.reports)
 	l.mu.Unlock()
 	defer func() { l.mu.Lock(); delete(l.clients, queue); l.mu.Unlock() }()
 	done := make(chan struct{})
@@ -85,7 +116,7 @@ func (l *Live) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	rows, err := l.DB.Orders(ctx, nil)
 	cancel()
-	if err != nil || write(update{"snapshot", rows, online}) != nil {
+	if err != nil || write(update{Type: "snapshot", Rows: rows, Online: online, Events: events}) != nil {
 		return
 	}
 	ticker := time.NewTicker(20 * time.Second)
