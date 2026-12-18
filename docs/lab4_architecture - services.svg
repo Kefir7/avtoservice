@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="1510" viewBox="0 0 1460 1510" lang="ru" xml:lang="ru" role="img" aria-labelledby="architecture-title architecture-desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="architecture-title">ЛР4. Архитектура автосервиса</title>
+<desc id="architecture-desc">Два ноутбука и VPS. Показаны размещение компонентов, путь заказа через gRPC и RabbitMQ до PostgreSQL, WebSocket-обновление панели, Excel через FIFO, TCP-реестр и переключение при отказе.</desc>
+<rect x="0" y="0" width="1460" height="1510" rx="0" fill="#eef3f8"/>
+<rect x="0" y="0" width="1460" height="126" rx="0" fill="#152c48"/>
+<rect x="40" y="34" width="5" height="54" rx="2" fill="#74cce1"/>
+<text x="60" y="62" fill="#ffffff" font-size="36" font-weight="700" text-anchor="start">ЛР4 · Архитектура автосервиса</text>
+<text x="61" y="94" fill="#d4e4f6" font-size="19" font-weight="400" text-anchor="start">Заказ-наряды, отчёты и мониторинг на двух ноутбуках и VPS</text>
+<text x="40" y="155" fill="#142743" font-size="23" font-weight="700" text-anchor="start">Размещение компонентов</text>
+<rect x="40" y="178" width="442" height="212" rx="17" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<rect x="58" y="195" width="5" height="22" rx="2" fill="#2458ad"/>
+<text x="73" y="213" fill="#142743" font-size="21" font-weight="700" text-anchor="start">Ноутбук 1 · приёмка</text>
+<path d="M60 231H462" fill="none" stroke="#c9d6e4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="254" fill="#2458ad" font-size="16" font-weight="700" text-anchor="start">«Приёмка автосервиса» · Python</text>
+<text x="60" y="272" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Создание и правка, подтверждения, буфер и журнал</text>
+<text x="60" y="300" fill="#142743" font-size="16" font-weight="700" text-anchor="start">Ingest 1 · Python</text>
+<text x="60" y="318" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">gRPC-сервер приёма заказов</text>
+<text x="60" y="346" fill="#142743" font-size="16" font-weight="700" text-anchor="start">Воркер 1 · Python</text>
+<text x="60" y="364" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Потребитель очереди заказов</text>
+<rect x="509" y="178" width="442" height="212" rx="17" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<rect x="527" y="195" width="5" height="22" rx="2" fill="#99510b"/>
+<text x="542" y="213" fill="#142743" font-size="21" font-weight="700" text-anchor="start">VPS · Linux</text>
+<path d="M529 231H931" fill="none" stroke="#c9d6e4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="529" y="254" fill="#99510b" font-size="16" font-weight="700" text-anchor="start">RabbitMQ и PostgreSQL</text>
+<text x="529" y="272" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Очередь заказов, exchange событий и 8 таблиц</text>
+<text x="529" y="300" fill="#00766c" font-size="16" font-weight="700" text-anchor="start">Реестр узлов · Go</text>
+<text x="529" y="318" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Регистрация, доступность и настройка узлов</text>
+<text x="529" y="346" fill="#2458ad" font-size="16" font-weight="700" text-anchor="start">Сервис отчётов и xlsx_writer · Python</text>
+<text x="529" y="364" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Отдельные процессы, связаны через FIFO</text>
+<rect x="978" y="178" width="442" height="212" rx="17" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<rect x="996" y="195" width="5" height="22" rx="2" fill="#00766c"/>
+<text x="1011" y="213" fill="#142743" font-size="21" font-weight="700" text-anchor="start">Ноутбук 2 · панель</text>
+<path d="M998 231H1400" fill="none" stroke="#c9d6e4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="998" y="254" fill="#00766c" font-size="16" font-weight="700" text-anchor="start">«Панель автосервиса» · Go</text>
+<text x="998" y="272" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Заказ-наряды · Отчёты · Состояние системы</text>
+<text x="998" y="300" fill="#142743" font-size="16" font-weight="700" text-anchor="start">Ingest 2 · Python</text>
+<text x="998" y="318" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Второй gRPC-сервер приёма</text>
+<text x="998" y="346" fill="#142743" font-size="16" font-weight="700" text-anchor="start">Воркер 2 · Python</text>
+<text x="998" y="364" fill="#425970" font-size="13.5" font-weight="400" text-anchor="start">Второй потребитель той же очереди</text>
+<rect x="40" y="414" width="1380" height="401" rx="20" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<text x="64" y="449" fill="#142743" font-size="24" font-weight="700" text-anchor="start">От отправки заказа до обновления панели</text>
+<text x="65" y="474" fill="#425970" font-size="15" font-weight="400" text-anchor="start">На ноутбуке 1 создают и редактируют заказ. После сохранения ноутбук 2 показывает статус ремонта (ожидание → в работе → выполнен).</text>
+<rect x="64" y="522" width="208" height="92" rx="12" fill="#edf4ff" stroke="#2458ad" stroke-width="1.3"/>
+<text x="79" y="548" fill="#2458ad" font-size="18" font-weight="700" text-anchor="start">Клиент-филиал</text>
+<text x="79" y="570" fill="#425970" font-size="14" font-weight="400" text-anchor="start">OrderRow + send_id</text>
+<text x="79" y="589" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Буфер до RowAck</text>
+<rect x="345" y="522" width="208" height="92" rx="12" fill="#edf4ff" stroke="#2458ad" stroke-width="1.3"/>
+<text x="360" y="548" fill="#2458ad" font-size="18" font-weight="700" text-anchor="start">Ingest 1 или 2</text>
+<text x="360" y="570" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Открытый gRPC-стрим</text>
+<text x="360" y="589" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Ждёт confirm брокера</text>
+<rect x="626" y="522" width="208" height="92" rx="12" fill="#fff4e3" stroke="#99510b" stroke-width="1.3"/>
+<text x="641" y="548" fill="#99510b" font-size="18" font-weight="700" text-anchor="start">Очередь orders</text>
+<text x="641" y="570" fill="#425970" font-size="14" font-weight="400" text-anchor="start">RabbitMQ · durable</text>
+<text x="641" y="589" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Сообщения persistent</text>
+<rect x="907" y="522" width="208" height="92" rx="12" fill="#edf4ff" stroke="#2458ad" stroke-width="1.3"/>
+<text x="922" y="548" fill="#2458ad" font-size="18" font-weight="700" text-anchor="start">Воркер 1 или 2</text>
+<text x="922" y="570" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Транзакция import_row</text>
+<text x="922" y="589" fill="#425970" font-size="14" font-weight="400" text-anchor="start">commit → ORDER_STORED</text>
+<text x="922" y="608" fill="#425970" font-size="14" font-weight="400" text-anchor="start">basic_ack в RabbitMQ</text>
+<rect x="1188" y="522" width="208" height="92" rx="12" fill="#ecf7ef" stroke="#276640" stroke-width="1.3"/>
+<text x="1203" y="548" fill="#276640" font-size="18" font-weight="700" text-anchor="start">PostgreSQL</text>
+<text x="1203" y="570" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Запись по order_id</text>
+<text x="1203" y="589" fill="#425970" font-size="14" font-weight="400" text-anchor="start">8 таблиц, reported_at</text>
+<path d="M272 568H345" fill="none" stroke="#2458ad" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M336 563.5L345 568L336 572.5Z" fill="#2458ad"/>
+<text x="308.5" y="554" fill="#2458ad" font-size="13" font-weight="700" text-anchor="middle">gRPC</text>
+<path d="M553 568H626" fill="none" stroke="#99510b" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M617 563.5L626 568L617 572.5Z" fill="#99510b"/>
+<text x="589.5" y="554" fill="#99510b" font-size="13" font-weight="700" text-anchor="middle">AMQP</text>
+<path d="M834 568H907" fill="none" stroke="#99510b" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M898 563.5L907 568L898 572.5Z" fill="#99510b"/>
+<text x="870.5" y="554" fill="#99510b" font-size="13" font-weight="700" text-anchor="middle">AMQP</text>
+<path d="M1115 568H1188" fill="none" stroke="#276640" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1179 563.5L1188 568L1179 572.5Z" fill="#276640"/>
+<text x="1151.5" y="554" fill="#276640" font-size="13" font-weight="700" text-anchor="middle">SQL</text>
+<text x="65" y="641" fill="#425970" font-size="15" font-weight="400" text-anchor="start">RowAck возвращается клиенту после подтверждения RabbitMQ. Сохранение в PostgreSQL выполняет воркер отдельно.</text>
+<path d="M64 659H1396" fill="none" stroke="#c9d6e4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="686" width="404" height="101" rx="12" fill="#fff4e3" stroke="#99510b" stroke-width="1.3"/>
+<text x="79" y="712" fill="#99510b" font-size="18" font-weight="700" text-anchor="start">RabbitMQ · fanout events</text>
+<text x="79" y="734" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Ingest → ORDER_CREATED</text>
+<text x="79" y="753" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Воркер → ORDER_PROCESSING и ORDER_STORED</text>
+<text x="79" y="772" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Панель подписывается через эксклюзивную очередь</text>
+<rect x="528" y="686" width="404" height="101" rx="12" fill="#e8f7f4" stroke="#00766c" stroke-width="1.3"/>
+<text x="543" y="712" fill="#00766c" font-size="18" font-weight="700" text-anchor="start">Панель автосервиса · Go</text>
+<text x="543" y="734" fill="#425970" font-size="14" font-weight="400" text-anchor="start">При запуске — снимок из PostgreSQL</text>
+<text x="543" y="753" fill="#425970" font-size="14" font-weight="400" text-anchor="start">По ORDER_STORED — чтение заказа по order_id</text>
+<text x="543" y="772" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Изменение отправляется в браузер</text>
+<rect x="992" y="686" width="404" height="101" rx="12" fill="#e8f7f4" stroke="#00766c" stroke-width="1.3"/>
+<text x="1007" y="712" fill="#00766c" font-size="18" font-weight="700" text-anchor="start">Заказ-наряды · ноутбук 2</text>
+<text x="1007" y="734" fill="#425970" font-size="14" font-weight="400" text-anchor="start">№ заказа, авто, услуги, механик и статус ремонта</text>
+<text x="1007" y="753" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Фильтр по механику, обновление без перезагрузки</text>
+<text x="1007" y="772" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Этапы передачи и отчёта в деталях строки</text>
+<path d="M468 733H528" fill="none" stroke="#99510b" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M519 728.5L528 733L519 737.5Z" fill="#99510b"/>
+<text x="498" y="719" fill="#99510b" font-size="13" font-weight="700" text-anchor="middle">AMQP</text>
+<path d="M932 733H992" fill="none" stroke="#00766c" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M983 728.5L992 733L983 737.5Z" fill="#00766c"/>
+<text x="962" y="719" fill="#00766c" font-size="13" font-weight="700" text-anchor="middle">WS</text>
+<rect x="40" y="839" width="1380" height="200" rx="20" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<text x="64" y="874" fill="#142743" font-size="24" font-weight="700" text-anchor="start">Формирование Excel-отчёта</text>
+<text x="65" y="899" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Отчёт строится по таймеру report_interval. Приём и сохранение заказов продолжаются во время остановки отчётов.</text>
+<rect x="64" y="917" width="297" height="82" rx="12" fill="#ecf7ef" stroke="#276640" stroke-width="1.3"/>
+<text x="79" y="943" fill="#276640" font-size="18" font-weight="700" text-anchor="start">PostgreSQL</text>
+<text x="79" y="965" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Заказы без reported_at</text>
+<text x="79" y="984" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Выручка по дням</text>
+<rect x="409" y="917" width="297" height="82" rx="12" fill="#edf4ff" stroke="#2458ad" stroke-width="1.3"/>
+<text x="424" y="943" fill="#2458ad" font-size="17" font-weight="700" text-anchor="start">Сервис отчётов · Python</text>
+<text x="424" y="965" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Читает данные по SQL</text>
+<text x="424" y="984" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Пишет JSON-строку в FIFO</text>
+<rect x="754" y="917" width="297" height="82" rx="12" fill="#edf4ff" stroke="#2458ad" stroke-width="1.3"/>
+<text x="769" y="943" fill="#2458ad" font-size="18" font-weight="700" text-anchor="start">xlsx_writer · Python</text>
+<text x="769" y="965" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Сохраняет .xlsx на VPS</text>
+<text x="769" y="984" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Обновляет reported_at</text>
+<rect x="1099" y="917" width="297" height="82" rx="12" fill="#fff4e3" stroke="#99510b" stroke-width="1.3"/>
+<text x="1114" y="943" fill="#99510b" font-size="18" font-weight="700" text-anchor="start">RabbitMQ · events</text>
+<text x="1114" y="965" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Публикация REPORT_BUILT</text>
+<text x="1114" y="984" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Панель обновляет «Отчёты»</text>
+<path d="M361 956H409" fill="none" stroke="#276640" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M400 951.5L409 956L400 960.5Z" fill="#276640"/>
+<text x="385" y="942" fill="#276640" font-size="13" font-weight="700" text-anchor="middle">SQL</text>
+<path d="M706 956H754" fill="none" stroke="#6642a6" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 951.5L754 956L745 960.5Z" fill="#6642a6"/>
+<text x="730" y="942" fill="#6642a6" font-size="13" font-weight="700" text-anchor="middle">FIFO</text>
+<path d="M1051 956H1099" fill="none" stroke="#99510b" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1090 951.5L1099 956L1090 960.5Z" fill="#99510b"/>
+<text x="1075" y="942" fill="#99510b" font-size="13" font-weight="700" text-anchor="middle">AMQP</text>
+<text x="65" y="1022" fill="#425970" font-size="15" font-weight="400" text-anchor="start">FIFO связывает только два процесса на VPS. В «Отчётах» видны время формирования, число заказов и выручка.</text>
+<rect x="40" y="1063" width="1380" height="239" rx="20" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<text x="64" y="1098" fill="#142743" font-size="24" font-weight="700" text-anchor="start">Обнаружение узлов и реконфигурация</text>
+<text x="65" y="1123" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Регистрация и heartbeat идут по TCP. Кадр сообщения содержит 4 байта длины и JSON.</text>
+<rect x="64" y="1141" width="404" height="103" rx="12" fill="#f3edff" stroke="#6642a6" stroke-width="1.3"/>
+<text x="79" y="1167" fill="#6642a6" font-size="18" font-weight="700" text-anchor="start">Самописные компоненты</text>
+<text x="79" y="1189" fill="#425970" font-size="14" font-weight="400" text-anchor="start">REGISTER при запуске и после переподключения</text>
+<text x="79" y="1208" fill="#425970" font-size="14" font-weight="400" text-anchor="start">HEARTBEAT по умолчанию каждые 2 с</text>
+<text x="79" y="1227" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Рабочие настройки применяются без перезапуска</text>
+<rect x="528" y="1141" width="404" height="103" rx="12" fill="#e8f7f4" stroke="#00766c" stroke-width="1.3"/>
+<text x="543" y="1167" fill="#00766c" font-size="18" font-weight="700" text-anchor="start">Реестр узлов · Go</text>
+<text x="543" y="1189" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Узлы в памяти, конфигурация в JSON</text>
+<text x="543" y="1208" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Порог недоступности по умолчанию — 6 с</text>
+<text x="543" y="1227" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Административная команда меняет версию конфига</text>
+<rect x="992" y="1141" width="404" height="103" rx="12" fill="#f3edff" stroke="#6642a6" stroke-width="1.3"/>
+<text x="1007" y="1167" fill="#6642a6" font-size="18" font-weight="700" text-anchor="start">Клиент и панель</text>
+<text x="1007" y="1189" fill="#425970" font-size="14" font-weight="400" text-anchor="start">LIST → NODES для списка доступных ingest</text>
+<text x="1007" y="1208" fill="#425970" font-size="14" font-weight="400" text-anchor="start">Панель получает список узлов и их состояния</text>
+<text x="1007" y="1227" fill="#425970" font-size="14" font-weight="400" text-anchor="start">HEARTBEAT_ACK передаёт версию конфигурации</text>
+<path d="M468 1190H528" fill="none" stroke="#6642a6" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M519 1185.5L528 1190L519 1194.5Z" fill="#6642a6"/>
+<path d="M477 1185.5L468 1190L477 1194.5Z" fill="#6642a6"/>
+<text x="498" y="1176" fill="#6642a6" font-size="13" font-weight="700" text-anchor="middle">TCP</text>
+<path d="M932 1190H992" fill="none" stroke="#6642a6" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M983 1185.5L992 1190L983 1194.5Z" fill="#6642a6"/>
+<path d="M941 1185.5L932 1190L941 1194.5Z" fill="#6642a6"/>
+<text x="962" y="1176" fill="#6642a6" font-size="13" font-weight="700" text-anchor="middle">TCP</text>
+<text x="65" y="1268" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Имена registry, rabbit и pg разрешаются через hosts. При недоступности реестра используются последние известные адреса.</text>
+<text x="65" y="1289" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Локальные страницы слушают 127.0.0.1. WebSocket связывает браузер и процесс на одном ноутбуке.</text>
+<rect x="40" y="1326" width="675" height="120" rx="16" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<rect x="58" y="1344" width="5" height="20" rx="2" fill="#2458ad"/>
+<text x="73" y="1361" fill="#2458ad" font-size="20" font-weight="700" text-anchor="start">Что происходит при отказе</text>
+<text x="60" y="1384" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Ingest недоступен → клиент выбирает другой и повторяет отправку с тем же send_id.</text>
+<text x="60" y="1405" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Воркер недоступен → RabbitMQ возвращает неподтверждённый заказ в очередь.</text>
+<text x="60" y="1426" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Реестр показывает состояние узлов, а панель отображает сбои.</text>
+<rect x="745" y="1326" width="675" height="120" rx="16" fill="#ffffff" stroke="#c9d6e4" stroke-width="1.3"/>
+<rect x="763" y="1344" width="5" height="20" rx="2" fill="#00766c"/>
+<text x="778" y="1361" fill="#00766c" font-size="20" font-weight="700" text-anchor="start">Что показать на защите</text>
+<text x="765" y="1384" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Два клиента, два ingest и запуск двух ingest на одном ноутбуке.</text>
+<text x="765" y="1405" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Обновление заказа, переключение клиента, восстановление воркера на другом узле.</text>
+<text x="765" y="1426" fill="#425970" font-size="15" font-weight="400" text-anchor="start">Четыре средства связи — gRPC, RabbitMQ (AMQP), TCP-сокеты и FIFO.</text>
+<text x="41" y="1480" fill="#516a82" font-size="14" font-weight="400" text-anchor="start">Проектная схема · Распределение ролей соответствует документу «Распределение работы»</text>
+</svg>
