@@ -7,6 +7,7 @@ import (
 	"lab4.local/autoservice/internal/dashboard"
 	"lab4.local/autoservice/internal/database"
 	"lab4.local/autoservice/internal/rabbitmq"
+	"lab4.local/autoservice/internal/reportfiles"
 	"lab4.local/autoservice/web"
 	"log"
 	"net/http"
@@ -29,6 +30,7 @@ func main() {
 	defer db.Close()
 	mux := dashboard.Routes(db)
 	mux.HandleFunc("GET /api/system", dashboard.Monitor(ctx, c.Registry))
+	mux.Handle(reportfiles.DownloadRoute, reportfiles.Proxy(c.ReportFiles))
 	live := &dashboard.Live{DB: db}
 	mux.Handle("GET /ws", live)
 	go func() {

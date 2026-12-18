@@ -73,8 +73,17 @@ function details(order) {
 function renderReports() {
   const rows = document.querySelector('#reportRows');
   const latest = [...reports.values()].sort((a,b) => Date.parse(b.ts) - Date.parse(a.ts));
-  rows.replaceChildren(...latest.map(r => tableRow([localTime(r.ts), r.orders_count,
-    money.format(r.revenue), r.report_id])));
+  rows.replaceChildren(...latest.map(report => {
+    const row = tableRow([localTime(report.ts), report.orders_count,
+      money.format(report.revenue), report.report_id]);
+    const link = document.createElement('a');
+    link.className = 'download';
+    link.href = '/api/reports/' + encodeURIComponent(report.report_id) + '/download';
+    link.textContent = 'Скачать';
+    link.download = '';
+    row.insertCell().append(link);
+    return row;
+  }));
   document.querySelector('#noReports').hidden = latest.length > 0;
   const pending = [...orders.values()].filter(o => !o.reported_at);
   document.querySelector('#pending').textContent = 'Ожидают отчёта: ' + pending.length +

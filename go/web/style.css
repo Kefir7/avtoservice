@@ -10,10 +10,11 @@ strong {font-size:20px;letter-spacing:-.6px}
 h1 {margin:44px 0 6px;font-size:clamp(32px,4vw,44px);letter-spacing:-1.5px}
 #total {color:#697984;font-size:.65em}
 nav {gap:5px;flex-wrap:wrap}
-input,button {font:inherit;padding:10px 15px;border-radius:10px;border:1px solid #dde3e7;background:white;color:inherit}
+input,button,.download {font:inherit;padding:10px 15px;border-radius:10px;border:1px solid #dde3e7;background:white;color:inherit}
 input {width:min(100%,320px)}
 button {cursor:pointer;font-size:14px}
-button:hover {border-color:#617779}
+button:hover,.download:hover {border-color:#617779}
+.download {display:inline-block;text-decoration:none}
 button[aria-pressed=true] {background:#20353e;color:white}
 .scroll {overflow:auto;background:white;border:1px solid #dde3e7;border-radius:15px;margin-bottom:40px}
 table {width:100%;border-collapse:collapse;text-align:left;font-size:14px}
