@@ -3,6 +3,7 @@ package registry
 import (
 	"bytes"
 	"testing"
+	"testing/iotest"
 )
 
 func TestWire(t *testing.T) {
@@ -18,5 +19,18 @@ func TestWire(t *testing.T) {
 		if _, err := readFrame(bytes.NewReader(data)); err == nil {
 			t.Fatal(data)
 		}
+	}
+}
+
+func TestFragmentedStatus(t *testing.T) {
+	var buf bytes.Buffer
+	r := New()
+	r.Reply(Request{Type: "REGISTER", Node: Node{Role: "worker", ID: "worker-1"}})
+	if err := writeFrame(&buf, r.Reply(Request{Type: "STATUS"})); err != nil {
+		t.Fatal(err)
+	}
+	var s Status
+	if err := decodeFrame(iotest.OneByteReader(&buf), &s); err != nil || s.Version != 1 || len(s.Nodes) != 1 || !s.Nodes[0].Alive {
+		t.Fatal(s, err)
 	}
 }

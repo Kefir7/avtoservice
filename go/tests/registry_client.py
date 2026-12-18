@@ -1,5 +1,4 @@
 """Run from go/ with the project's Python environment."""
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -24,6 +23,8 @@ with tempfile.TemporaryDirectory() as directory:
     path = Path(directory) / "registry.json"
     path.write_text('{"version":1,"heartbeat_interval":0.5}')
     subprocess.run(["go", "build", "-o", binary, "./cmd/registry"], check=True)
+    ctl = Path(directory) / "registryctl"
+    subprocess.run(["go", "build", "-o", ctl, "./cmd/registryctl"], check=True)
     server = subprocess.Popen(
         [binary, "--port", "0", "--config", path], stderr=subprocess.PIPE, text=True
     )
@@ -36,11 +37,10 @@ with tempfile.TemporaryDirectory() as directory:
             with RegistryClient("client-1", "client") as client:
                 wait_for(lambda: len(client.ingest_nodes) == 1)
                 assert client.ingest_nodes[0].address == "127.0.0.1:50051"
-                for version, enabled in [(2, False), (3, True)]:
-                    path.write_text(json.dumps({
-                        "version": version, "heartbeat_interval": 0.5,
-                        "ingest_enabled": {"ingest-1": enabled}, "report_interval": 15,
-                    }))
+                subprocess.run([ctl, "-config", path, "report_interval", "15"], check=True)
+                for version, enabled in [(3, False), (4, True)]:
+                    subprocess.run([ctl, "-config", path, "ingest", "ingest-1",
+                                    "on" if enabled else "off"], check=True)
                     wait_for(lambda: ingest.config.version == version
                              and ingest.config.enabled == enabled
                              and bool(client.ingest_nodes) == enabled)
