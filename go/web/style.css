@@ -37,3 +37,9 @@ h1 {margin-top:26px}
 .healthy {color:#176848}
 .attention {color:#9b4707}
 @media(max-width:640px){.tabs{gap:10px}.tabs button{font-size:12px}}
+select {font:inherit;color:inherit;background:white;border:1px solid #dde3e7;border-radius:10px;padding:10px 12px;max-width:100%}
+.expand {font:inherit;border:0;padding:4px 0;background:transparent;color:#164f65}
+.expand::before {content:'▸';padding-right:8px}
+.expand[aria-expanded=true]::before {content:'▾'}
+.details td {font-weight:400;background:#f3f9f8;color:#355059;line-height:1.9;padding-left:32px}
+.details p {margin:12px 0 3px;font-size:13px;color:#556873}
