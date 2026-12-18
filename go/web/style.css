@@ -43,3 +43,7 @@ select {font:inherit;color:inherit;background:white;border:1px solid #dde3e7;bor
 .expand[aria-expanded=true]::before {content:'▾'}
 .details td {font-weight:400;background:#f3f9f8;color:#355059;line-height:1.9;padding-left:32px}
 .details p {margin:12px 0 3px;font-size:13px;color:#556873}
+#noReports {text-align:center;padding:24px}
+#pending {overflow-wrap:anywhere;color:#536878}
+#reportRows td:nth-child(4) {font-family:monospace}
+@media(max-width:420px){.tabs button{font-size:11px}.tabs{gap:8px}}

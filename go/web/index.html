@@ -9,6 +9,7 @@
 <main>
 <nav class="tabs" aria-label="Разделы">
 <button data-page="orders" aria-pressed="true">Заказ-наряды</button>
+<button data-page="reports" aria-pressed="false">Отчёты</button>
 <button data-page="system" aria-pressed="false">Состояние системы</button>
 </nav>
 <div id="orders" class="page">
@@ -23,6 +24,14 @@
 <div class="scroll"><table>
 <thead><tr><th>Заказ</th><th>Дата</th><th>Автомобиль</th><th>Услуги</th><th>Механик</th><th>Статус</th><th>В отчёте</th></tr></thead>
 <tbody></tbody></table><p id="empty">Загрузка заказов…</p></div>
+</div>
+<div id="reports" class="page" hidden>
+<h1>Отчёты</h1>
+<p id="reportHealth" role="status">Проверка сервисов…</p>
+<p id="pending"></p>
+<div class="scroll"><table>
+<thead><tr><th>Сформирован</th><th>Заказов</th><th>Выручка</th><th>Номер отчёта</th></tr></thead>
+<tbody id="reportRows"></tbody></table><p id="noReports">Отчёты пока не получены</p></div>
 </div>
 <div id="system" class="page" hidden>
 <h1>Состояние системы</h1>

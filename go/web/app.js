@@ -12,7 +12,16 @@ const stages = new Map();
 const labels = {ORDER_CREATED: 'Принят', ORDER_PROCESSING: 'В обработке', ORDER_STORED: 'Сохранён'};
 mechanic.onchange = render;
 
+const reports = new Map();
+const money = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'});
+
 function remember(event) {
+  if (event.type === 'REPORT_BUILT') {
+    reports.delete(event.report_id);
+    reports.set(event.report_id, event);
+    if (reports.size > 100) reports.delete(reports.keys().next().value);
+    return;
+  }
   if (!labels[event.type]) return;
   const key = [event.order_id, event.send_id, event.type].join('/');
   stages.set(key, event);
@@ -28,6 +37,17 @@ function details(order) {
   title.textContent = 'Версия ' + order.order_version + ' · ' +
     (order.reported_at ? 'В отчёте от ' + localTime(order.reported_at) : 'Ожидает отчёта');
   cell.append(title);
+  for (const report of reports.values()) {
+    const saved = report.orders?.find(item => item.order_id === order.order_id);
+    if (!saved) continue;
+    const line = document.createElement('div');
+    const marked = report.marked_order_ids?.includes(order.order_id);
+    line.textContent = 'Excel · ' + localTime(report.ts) + ' · версия ' + saved.order_version +
+      (saved.order_version !== order.order_version ? ' (предыдущая)' :
+       marked && order.reported_at ? ' (отмечена)' : ' (без отметки в этом отчёте)') +
+      ' · ' + report.report_id;
+    cell.append(line);
+  }
   const groups = new Map();
   for (const event of stages.values()) {
     if (event.order_id !== order.order_id) continue;
@@ -50,7 +70,20 @@ function details(order) {
   return row;
 }
 
+function renderReports() {
+  const rows = document.querySelector('#reportRows');
+  const latest = [...reports.values()].sort((a,b) => Date.parse(b.ts) - Date.parse(a.ts));
+  rows.replaceChildren(...latest.map(r => tableRow([localTime(r.ts), r.orders_count,
+    money.format(r.revenue), r.report_id])));
+  document.querySelector('#noReports').hidden = latest.length > 0;
+  const pending = [...orders.values()].filter(o => !o.reported_at);
+  document.querySelector('#pending').textContent = 'Ожидают отчёта: ' + pending.length +
+    (pending.length ? ' · ' + pending.slice(0,8).map(o => '№ ' + o.order_id).join(', ') : '') +
+    (pending.length > 8 ? ' …' : '');
+}
+
 function render() {
+  renderReports();
   const selected = mechanic.value;
   const names = new Set([...orders.values()].map(o => o.mechanic));
   if (selected) names.add(selected);
@@ -172,6 +205,13 @@ function renderSystem() {
   message.textContent = online
     ? 'Реестр доступен · Настройки v' + config_version + ' · Отчёты каждые ' + report_interval + ' с'
     : 'Реестр недоступен. ' + (nodes ? 'Последние данные от ' + localTime(updated) : 'Нет сохранённых данных.');
+  const missing = ['report_service', 'xlsx_writer'].filter(role =>
+    !nodes?.some(n => n.role === role && n.alive && n.enabled));
+  const health = document.querySelector('#reportHealth');
+  health.classList.toggle('warning', !online || missing.length > 0);
+  health.textContent = !online ? 'Реестр недоступен. Состояние отчётных процессов неизвестно.' :
+    missing.length ? 'Формирование отчётов приостановлено. Нет связи с ' + missing.join(', ') :
+    'Оба процесса доступны · Интервал ' + report_interval + ' с';
   const list = document.querySelector('#nodes');
   list.replaceChildren();
   for (const node of nodes || []) {
