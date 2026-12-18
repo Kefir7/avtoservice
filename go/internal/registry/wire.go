@@ -26,23 +26,26 @@ type Request struct {
 type Response map[string]any
 
 func readFrame(r io.Reader) (Request, error) {
-	var size uint32
 	var req Request
+	err := decodeFrame(r, &req)
+	return req, err
+}
+func decodeFrame(r io.Reader, dst any) error {
+	var size uint32
 	if err := binary.Read(r, binary.BigEndian, &size); err != nil {
-		return req, err
+		return err
 	}
 	if size == 0 || size > maxFrame {
-		return req, errors.New("invalid frame size")
+		return errors.New("invalid frame size")
 	}
 	body := make([]byte, size)
 	if _, err := io.ReadFull(r, body); err != nil {
-		return req, err
+		return err
 	}
 	if !utf8.Valid(body) {
-		return req, errors.New("invalid UTF-8")
+		return errors.New("invalid UTF-8")
 	}
-	err := json.Unmarshal(body, &req)
-	return req, err
+	return json.Unmarshal(body, dst)
 }
 
 func writeFrame(w io.Writer, msg Response) error {

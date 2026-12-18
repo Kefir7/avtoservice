@@ -45,3 +45,15 @@ func TestExpiry(t *testing.T) {
 		t.Fatal("expired node")
 	}
 }
+
+func TestStatusKeepsMissingNode(t *testing.T) {
+	r := New()
+	n := Node{ID: "writer", Role: "xlsx_writer"}
+	r.Reply(Request{Type: "REGISTER", Node: n})
+	r.now = func() time.Time { return time.Now().Add(7 * time.Second) }
+	reply := r.Reply(Request{Type: "STATUS"})
+	nodes := reply["nodes"].([]NodeStatus)
+	if len(nodes) != 1 || nodes[0].Alive || !nodes[0].Enabled {
+		t.Fatal(reply)
+	}
+}

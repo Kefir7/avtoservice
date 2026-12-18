@@ -51,15 +51,18 @@ func (r *Registry) Reply(q Request) Response {
 	}
 	cfg := r.config
 	ttl := time.Duration(cfg.Heartbeat * 3 * float64(time.Second))
-	for id, e := range r.nodes {
-		if now.Sub(e.seen) > ttl {
-			delete(r.nodes, id)
-		}
-	}
+	alive := func(e entry) bool { return now.Sub(e.seen) <= ttl }
 	switch q.Type {
+	case "STATUS":
+		nodes := []NodeStatus{}
+		for _, e := range r.nodes {
+			nodes = append(nodes, NodeStatus{e.Node, e.seen, alive(e), cfg.enabled(e.Node)})
+		}
+		sort.Slice(nodes, func(i, j int) bool { return nodes[i].ID < nodes[j].ID })
+		return Response{"type": "STATUS", "nodes": nodes, "config_version": cfg.Version, "report_interval": cfg.Report}
 	case "HEARTBEAT":
 		e, ok := r.nodes[q.ID]
-		if !ok {
+		if !ok || !alive(e) {
 			return failure("Требуется регистрация")
 		}
 		e.seen = now
@@ -84,7 +87,7 @@ func (r *Registry) Reply(q Request) Response {
 		}
 		nodes := []Node{}
 		for _, e := range r.nodes {
-			if e.Role == q.Role && cfg.enabled(e.Node) {
+			if alive(e) && e.Role == q.Role && cfg.enabled(e.Node) {
 				nodes = append(nodes, e.Node)
 			}
 		}
