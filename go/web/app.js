@@ -2,7 +2,7 @@ const orders = new Map();
 const body = document.querySelector('tbody');
 const search = document.querySelector('input');
 const connection = document.querySelector('#connection');
-const filters = document.querySelectorAll('button');
+const filters = document.querySelectorAll('section button');
 const empty = document.querySelector('#empty');
 let filter = 'все';
 
@@ -82,3 +82,53 @@ setInterval(async () => {
     if (before === generation) connection.textContent = 'Нет связи · данные могут устареть';
   }
 }, 10000);
+
+const tabs = document.querySelectorAll('.tabs button');
+for (const tab of tabs) tab.onclick = () => {
+  for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
+  for (const page of document.querySelectorAll('.page')) page.hidden = page.id !== tab.dataset.page;
+};
+
+function localTime(ts) {
+  return new Date(ts).toLocaleString('ru-RU');
+}
+
+function tableRow(values) {
+  const tr = document.createElement('tr');
+  for (const value of values) tr.insertCell().textContent = value;
+  return tr;
+}
+
+let systemState = {};
+function renderSystem() {
+  const {online, nodes, updated, config_version, report_interval} = systemState;
+  const message = document.querySelector('#registry');
+  message.classList.toggle('warning', !online);
+  message.textContent = online
+    ? 'Реестр доступен · Настройки v' + config_version + ' · Отчёты каждые ' + report_interval + ' с'
+    : 'Реестр недоступен. ' + (nodes ? 'Последние данные от ' + localTime(updated) : 'Нет сохранённых данных.');
+  const list = document.querySelector('#nodes');
+  list.replaceChildren();
+  for (const node of nodes || []) {
+    const host = node.host?.includes(':') ? '[' + node.host + ']' : node.host;
+    const status = !node.alive ? 'Недоступен' : node.enabled ? 'Доступен' : 'Отключён';
+    const row = tableRow([node.node_id, node.role, host ? host + ':' + node.port : '—',
+      status, localTime(node.last_seen)]);
+    row.cells[3].className = node.alive && node.enabled ? 'healthy' : 'attention';
+    list.append(row);
+  }
+  document.querySelector('#noNodes').hidden = list.rows.length > 0;
+}
+
+async function monitor() {
+  try {
+    const response = await fetch('/api/system', {signal: AbortSignal.timeout(4000)});
+    if (!response.ok) throw Error();
+    systemState = await response.json();
+  } catch {
+    systemState.online = false;
+  }
+  renderSystem();
+  setTimeout(monitor, 2000);
+}
+monitor();

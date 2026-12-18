@@ -7,7 +7,12 @@
 <script defer src="/app.js"></script>
 <header><div><strong><svg viewBox="0 0 40 32" width="40" aria-hidden="true"><path fill="#bafa63" d="M0 28 14 4h10L10 28zm15 0L29 4l11 24H30l-3-8-4 8z"/></svg>Автосервис</strong><span role="status" id="connection">Подключение…</span></div></header>
 <main>
-<h1>Заказы <span id="total"></span></h1>
+<nav class="tabs" aria-label="Разделы">
+<button data-page="orders" aria-pressed="true">Заказ-наряды</button>
+<button data-page="system" aria-pressed="false">Состояние системы</button>
+</nav>
+<div id="orders" class="page">
+<h1>Заказ-наряды <span id="total"></span></h1>
 <section aria-label="Фильтры">
 <nav aria-label="Статус заказа">
 <button aria-pressed="true">Все</button><button>Ожидание</button><button>В работе</button><button>Выполнен</button>
@@ -17,5 +22,13 @@
 <div class="scroll"><table>
 <thead><tr><th>Заказ</th><th>Дата</th><th>Автомобиль</th><th>Услуги</th><th>Механик</th><th>Статус</th><th>В отчёте</th></tr></thead>
 <tbody></tbody></table><p id="empty">Загрузка заказов…</p></div>
+</div>
+<div id="system" class="page" hidden>
+<h1>Состояние системы</h1>
+<p id="registry" role="status">Подключение к реестру…</p>
+<div class="scroll"><table>
+<thead><tr><th>Узел</th><th>Роль</th><th>Адрес</th><th>Состояние</th><th>Последняя связь</th></tr></thead>
+<tbody id="nodes"></tbody></table><p id="noNodes">Нет данных об узлах</p></div>
+</div>
 </main>
 </html>

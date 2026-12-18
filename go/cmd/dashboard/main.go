@@ -28,6 +28,7 @@ func main() {
 	}
 	defer db.Close()
 	mux := dashboard.Routes(db)
+	mux.HandleFunc("GET /api/system", dashboard.Monitor(ctx, c.Registry))
 	live := &dashboard.Live{DB: db}
 	mux.Handle("GET /ws", live)
 	go func() {
