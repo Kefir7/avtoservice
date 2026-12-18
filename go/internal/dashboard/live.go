@@ -5,6 +5,7 @@ import (
 	"github.com/gorilla/websocket"
 	"lab4.local/autoservice/internal/database"
 	"lab4.local/autoservice/internal/rabbitmq"
+	"log"
 	"net/http"
 	"slices"
 	"sync"
@@ -76,6 +77,20 @@ func (l *Live) refresh(ids []int, events []rabbitmq.Event) error {
 	kind := "upsert"
 	if len(ids) == 0 {
 		kind = "snapshot"
+		// VPS viewer accounts may have SELECT only on order tables.
+		if source, ok := l.DB.(interface {
+			RecentReports(context.Context) ([][]byte, error)
+		}); ok {
+			payloads, err := source.RecentReports(ctx)
+			if err != nil {
+				log.Print("История Excel недоступна, ожидаем REPORT_BUILT: ", err)
+			}
+			for _, payload := range payloads {
+				if e, ok := rabbitmq.Parse(payload); ok && e.Type == "REPORT_BUILT" {
+					events = append(events, e)
+				}
+			}
+		}
 	}
 	l.broadcast(update{Type: kind, Rows: rows, Online: true, Events: events})
 	return nil
